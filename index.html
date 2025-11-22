@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Fusion — Latest Payload</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 18px; background:#061021; color:#e6eef8; }
+    .box { background:#0f1a2b; padding:16px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.4); max-width:980px; margin:auto; }
+    pre { white-space:pre-wrap; word-wrap:break-word; font-size:14px; background:transparent; border:none; color:#d7e8fb; }
+    button { background:#1fb6ff; color:#031025; border:none; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer; }
+    .meta { color:#9fb6d8; font-size:13px; margin-bottom:8px; display:block; }
+    .small { color:#9fb6d8; font-size:12px; margin-left:10px; }
+  </style>
+</head>
+<body>
+  <h2 style="text-align:center; margin-bottom:6px;">Fusion — Latest Server Payload</h2>
+  <div class="box">
+    <div class="meta">Last update: <span id="lastUpdate">-</span></div>
+    <pre id="payload">Loading payload…</pre>
+    <div style="margin-top:12px; display:flex; align-items:center;">
+      <button id="copyBtn">Copy payload</button>
+      <label class="small"><input id="autoCopy" type="checkbox" checked/> Auto-copy on change</label>
+      <span style="flex:1"></span>
+      <span class="small" id="status" style="opacity:0.8"></span>
+    </div>
+  </div>
+
+  <script>
+    // === CONFIG - DO NOT CHANGE BELOW UNLESS YOU KNOW WHAT YOU'RE DOING
+    const PAYLOAD_URL = "https://script.google.com/macros/s/AKfycbxtKu0RaZmn2VxC4Akgem_FqVk7CNxqKrN0rlxOQr4Zmm-rr4A0oOUK1zf5aQcaoQSG9Q/exec";
+    const POLL_INTERVAL = 5000; // ms
+    let lastPayload = "";
+
+    async function fetchPayload() {
+      try {
+        const res = await fetch(PAYLOAD_URL + "?_=" + Date.now(), {cache: "no-store"});
+        if (!res.ok) {
+          document.getElementById('payload').textContent = "Error fetching payload: " + res.status;
+          document.getElementById('status').textContent = "HTTP " + res.status;
+          return;
+        }
+        const text = (await res.text()).trim();
+        if (text.length === 0) {
+          document.getElementById('payload').textContent = "No payload available (A1 empty).";
+          document.getElementById('status').textContent = "No payload";
+          return;
+        }
+        // only update on change
+        if (text !== lastPayload) {
+          lastPayload = text;
+          document.getElementById('payload').textContent = text;
+          document.getElementById('lastUpdate').textContent = new Date().toLocaleString();
+          document.getElementById('status').textContent = "Updated";
+          if (document.getElementById('autoCopy').checked) {
+            copyToClipboard(text);
+          }
+        } else {
+          document.getElementById('status').textContent = "No change";
+        }
+      } catch (err) {
+        document.getElementById('payload').textContent = "Fetch error: " + err;
+        document.getElementById('status').textContent = "Error";
+      }
+    }
+
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        const old = btn.textContent;
+        btn.textContent = "Copied ✓";
+        setTimeout(()=>btn.textContent = old, 1000);
+      }).catch(e => {
+        alert('Copy failed: ' + e);
+      });
+    }
+
+    document.getElementById('copyBtn').addEventListener('click', ()=> {
+      if (lastPayload !== "") copyToClipboard(lastPayload);
+    });
+
+    // initial fetch + polling
+    fetchPayload();
+    setInterval(fetchPayload, POLL_INTERVAL);
+  </script>
+</body>
+</html>
